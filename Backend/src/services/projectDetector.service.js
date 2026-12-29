@@ -1,48 +1,22 @@
-const ignoreWords = [
-  "education",
-  "skills",
-  "experience",
-  "masters",
-  "bachelor",
-  "featured projects",
-  "about me"
-];
+const IGNORED = /\b(education|skills|experience|masters|bachelor|featured projects|about me)\b/i;
+const PROJECT = /\b(systems?|apps?|applications?|dashboards?|websites?|platforms?)\b/i;
 
-const projectKeywords = [
-  "system",
-  "app",
-  "application",
-  "dashboard",
-  "website",
-  "platform"
-];
+const MAX_LINE_LENGTH = 80;
+const MAX_PROJECTS = 5;
 
 const detectProjects = (text) => {
+  const projects = text
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(
+      (line) =>
+        line.length >= 3 &&
+        line.length < MAX_LINE_LENGTH &&
+        PROJECT.test(line) &&
+        !IGNORED.test(line)
+    );
 
-  const lines = text.split("\n");
-
-  const projects = [];
-
-  lines.forEach(line => {
-
-    const lower = line.toLowerCase().trim();
-
-    if(lower.length < 3) return;
-
-    if(ignoreWords.some(word => lower.includes(word))) return;
-
-    if(projectKeywords.some(keyword => lower.includes(keyword))){
-
-      if(line.length < 80){
-        projects.push(line.trim());
-      }
-
-    }
-
-  });
-
-  return [...new Set(projects)].slice(0,5);
-
+  return [...new Set(projects)].slice(0, MAX_PROJECTS);
 };
 
 module.exports = detectProjects;

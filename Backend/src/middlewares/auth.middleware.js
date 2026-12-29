@@ -1,42 +1,17 @@
-const jwt = require("jsonwebtoken");
-const User = require("../models/user.model");
+const authenticateToken = require("../utils/authenticateToken");
 
 const authMiddleware = async (req, res, next) => {
+  const [scheme, token] = (req.headers.authorization || "").split(" ");
 
-  try {
-
-    const authHeader = req.headers.authorization;
-
-    if (!authHeader) {
-      return res.status(401).json({
-        message: "No token provided"
-      });
-    }
-
-    const token = authHeader.split(" ")[1];
-
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
-
-    const user = await User.findById(decoded.id).select("-password");
-
-    if (!user) {
-      return res.status(401).json({
-        message: "User not found"
-      });
-    }
-
-    req.user = user;
-
-    next();
-
-  } catch (error) {
-
-    res.status(401).json({
-      message: "Unauthorized"
-    });
-
+  if (scheme !== "Bearer" || !token) {
+    return res.status(401).json({ message: "No token provided" });
   }
 
+  const user = await authenticateToken(token);
+  if (!user) return res.status(401).json({ message: "Unauthorized" });
+
+  req.user = user;
+  next();
 };
 
 module.exports = authMiddleware;

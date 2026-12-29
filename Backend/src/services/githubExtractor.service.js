@@ -1,35 +1,24 @@
-const puppeteer = require("puppeteer");
+const URL_PATTERN = /(?:https?:\/\/)?(?:www\.)?github\.com\/[\w.-]+(?:\/[\w.-]+)*/gi;
 
-const extractGithubLinks = async (url) => {
+const isGithubUrl = (link) => {
+  try {
+    const { protocol, hostname } = new URL(link);
+    return (
+      ["http:", "https:"].includes(protocol) &&
+      ["github.com", "www.github.com"].includes(hostname)
+    );
+  } catch {
+    return false;
+  }
+};
 
-  const browser = await puppeteer.launch({ headless:true });
-
-  const page = await browser.newPage();
-
-  await page.goto(url,{waitUntil:"networkidle2"});
-
-  const links = await page.evaluate(() => {
-
-    const anchors = document.querySelectorAll("a");
-
-    const githubLinks = [];
-
-    anchors.forEach(a => {
-
-      if(a.href.includes("github.com")){
-        githubLinks.push(a.href);
-      }
-
-    });
-
-    return githubLinks;
-
+// Finds GitHub links in page anchors and in plain text such as a parsed resume.
+const extractGithubLinks = ({ links = [], text = "" }) => {
+  const fromText = (text.match(URL_PATTERN) || []).map((match) => {
+    const link = match.replace(/[.-]+$/, "");
+    return /^https?:/i.test(link) ? link : `https://${link}`;
   });
-
-  await browser.close();
-
-  return [...new Set(links)];
-
+  return [...new Set([...links, ...fromText].filter(isGithubUrl))].slice(0, 100);
 };
 
 module.exports = extractGithubLinks;
